@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meta Tracking Deep Explorer</title>
+<meta name="description" content="Interactive exploration of how Meta's tracking pixel and cookie ecosystem actually works.">
+<meta property="og:title" content="Meta Tracking Deep Explorer">
+<meta property="og:description" content="Click through a real browsing session. Watch every layer of surveillance in real time.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x1f441;</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#08080d;--bg2:#0e0e17;--bg3:#151524;--bg4:#1c1c33;--tx:#e2e0ec;--tx2:#9490ab;--tx3:#5c587a;--y:#ffd600;--bl:#1877f2;--r:#ff4757;--g:#2ed573;--p:#a855f7;--o:#ff6b35;--mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans)}
+.app{max-width:1160px;margin:0 auto;padding:14px}
+
+/* header */
+.hd{text-align:center;padding:18px 0 12px}
+.hd h1{font-family:var(--mono);font-size:20px;font-weight:700;background:linear-gradient(135deg,var(--y),var(--o));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hd p{color:var(--tx2);font-size:11px;margin-top:3px}
+
+/* step bar */
+.bar{display:flex;gap:2px;margin:0 0 12px;background:var(--bg2);border-radius:8px;padding:3px;border:1px solid rgba(255,255,255,0.03)}
+.bar-s{flex:1;padding:7px 4px;text-align:center;border-radius:6px;transition:all .25s;font-family:var(--mono);font-size:9px;color:var(--tx3);letter-spacing:0.3px}
+.bar-s.on{background:var(--y);color:#000;font-weight:700}
+.bar-s.dn{background:rgba(46,213,115,0.12);color:var(--g)}
+.bar-s.dn::before{content:'\\2713 ';font-size:8px}
+
+/* grid */
+.g{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px}
+@media(max-width:860px){.g{grid-template-columns:1fr}}
+
+/* panel */
+.pn{background:var(--bg2);border-radius:9px;border:1px solid rgba(255,255,255,0.04);overflow:hidden}
+.ph{display:flex;align-items:center;gap:5px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.04);font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--tx3)}
+.ph .d{width:6px;height:6px;border-radius:50%}
+.ph .r{margin-left:auto;font-weight:300;text-transform:none;letter-spacing:0}
+.pb{padding:10px 12px;max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bg4) transparent}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* flash */
+.fy{animation:fy .5s}@keyframes fy{0%{box-shadow:inset 0 0 40px rgba(255,214,0,0.07)}to{box-shadow:none}}
+.fr{animation:fr .5s}@keyframes fr{0%{box-shadow:inset 0 0 40px rgba(255,71,87,0.09)}to{box-shadow:none}}
+
+/* fake browser */
+.bw{background:#fff;border-radius:5px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#333}
+.bb{background:#f1f1f1;padding:4px 8px;display:flex;align-items:center;gap:5px}
+.bd{display:flex;gap:3px}.bd i{width:7px;height:7px;border-radius:50%;display:block}
+.bd i:nth-child(1){background:#ff5f57}.bd i:nth-child(2){background:#ffbd2e}.bd i:nth-child(3){background:#28c840}
+.bu{flex:1;background:#fff;border-radius:3px;padding:2px 6px;color:#555;font-family:var(--mono);font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp{padding:10px;min-height:230px;font-size:11px}
+.bp h3{font-size:12px;margin-bottom:4px;color:#1a1a2e}
+.bp p{font-size:10px;color:#666;line-height:1.4;margin-bottom:5px}
+
+/* clickable elements */
+.clk{cursor:pointer;transition:all .2s;position:relative}
+.clk:hover{transform:translateY(-1px)}
+.clk::after{content:'\\279C click';position:absolute;top:4px;right:6px;font-size:8px;font-family:var(--mono);color:var(--bl);opacity:0;transition:opacity .2s;pointer-events:none}
+.clk:hover::after{opacity:1}
+.pulse{animation:pls 1.8s infinite}@keyframes pls{0%,100%{box-shadow:0 0 0 0 rgba(24,119,242,0.3)}50%{box-shadow:0 0 0 6px rgba(24,119,242,0)}}
+
+.bc{background:#f8f7fa;border-radius:5px;padding:8px;margin-bottom:5px;border:1.5px solid #e8e6ef}
+.bc h4{font-size:10px;color:#3a3247}.bc span{font-size:9px;color:#888}
+.bi{width:100%;padding:6px 8px;border:1.5px solid #ddd;border-radius:4px;font-size:10px;margin:3px 0;font-family:Arial;background:#fff;color:#333;outline:none}
+.bi:focus{border-color:var(--bl);background:#f0f5ff}
+.bt{display:block;width:100%;padding:7px;border:none;border-radius:4px;font-size:10px;font-weight:700;text-align:center;color:#fff;margin-top:5px}
+.bt-red{background:#d1410c}.bt-blu{background:var(--bl)}
+
+/* instruction hint */
+.hint{text-align:center;font-family:var(--mono);font-size:10px;color:var(--bl);padding:6px;animation:pls 1.8s infinite;background:rgba(24,119,242,0.04);border-radius:0 0 5px 5px;border-top:1px dashed rgba(24,119,242,0.2)}
+
+/* cookie rows */
+.cr{display:flex;align-items:center;gap:5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-family:var(--mono);font-size:10px;animation:fu .35s ease}
+@keyframes fu{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.cr .cn{font-weight:600;color:var(--y);min-width:50px}
+.cr .cv{color:#ce9178;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr .cb{font-size:7px;padding:1px 5px;border-radius:3px;font-weight:700;flex-shrink:0}
+.cb.new{background:rgba(255,214,0,0.15);color:var(--y)}
+.cb.read{background:rgba(24,119,242,0.15);color:var(--bl)}
+.cb.renew{background:rgba(46,213,115,0.15);color:var(--g)}
+.cb.hash{background:rgba(255,71,87,0.15);color:var(--r)}
+.ce{font-size:9.5px;color:var(--tx2);line-height:1.5;margin:4px 0 6px;padding:6px 8px;background:var(--bg);border-radius:5px;border-left:2px solid var(--y)}
+.ce.danger{border-left-color:var(--r)}
+
+/* source rows */
+.sr{padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-family:var(--mono);font-size:10px;animation:fu .35s ease}
+.sr .sd{font-size:7px;padding:1px 5px;border-radius:3px;font-weight:700;margin-right:3px}
+.sd.out{background:rgba(255,107,53,0.15);color:var(--o)}
+.sd.in{background:rgba(24,119,242,0.15);color:var(--bl)}
+.sd.srv{background:rgba(255,71,87,0.15);color:var(--r)}
+.sr .su{color:var(--tx2);word-break:break-all;font-size:8.5px;margin-top:2px}
+.sr .sp{color:var(--tx3);font-size:9px;margin-top:2px;padding:4px 6px;background:var(--bg);border-radius:4px;line-height:1.5}
+.sp .k{color:var(--y)}.sp .v{color:#ce9178}
+
+/* timeline */
+.tr{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.03);animation:fu .35s ease}
+.tw{display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:16px}
+.td{width:9px;height:9px;border-radius:50%;border:2px solid;flex-shrink:0}
+.td.db{border-color:var(--bl);background:rgba(24,119,242,0.2)}
+.td.dy{border-color:var(--y);background:rgba(255,214,0,0.2)}
+.td.dp{border-color:var(--p);background:rgba(168,85,247,0.2)}
+.td.dr{border-color:var(--r);background:rgba(255,71,87,0.2)}
+.tl{width:1px;flex:1;background:rgba(255,255,255,0.06);margin:2px 0}
+.tc{flex:1;min-width:0}
+.tc .tt{font-family:var(--mono);font-size:8px;color:var(--tx3)}
+.tc .th{font-size:10px;font-weight:600;margin:1px 0}
+.tc .tp{font-size:9.5px;color:var(--tx2);line-height:1.4}
+
+/* meta knows */
+.mk{margin-top:9px;background:var(--bg2);border-radius:9px;border:1px solid rgba(255,71,87,0.12);overflow:hidden}
+.mkh{padding:8px 12px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--r);border-bottom:1px solid rgba(255,71,87,0.08);display:flex;align-items:center;gap:5px}
+.mkb{padding:10px 12px;display:flex;flex-wrap:wrap;gap:5px}
+.mt{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:4px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);color:var(--tx2);animation:fu .4s}
+.mt.id{background:rgba(255,71,87,0.1);border-color:rgba(255,71,87,0.18);color:var(--r);font-weight:600}
+
+/* reset button */
+.rst{display:block;margin:18px auto;font-family:var(--mono);font-size:10px;padding:8px 20px;border-radius:6px;background:var(--bg3);color:var(--tx3);border:1px solid rgba(255,255,255,0.06);cursor:pointer;transition:all .2s}
+.rst:hover{background:var(--bg4);color:var(--tx2)}
+
+/* alert overlay for big moments */
+.alert-strip{padding:6px 12px;font-family:var(--mono);font-size:9px;text-align:center;animation:fu .3s}
+.alert-strip.warn{background:rgba(255,214,0,0.06);color:var(--y);border-bottom:1px solid rgba(255,214,0,0.1)}
+.alert-strip.danger{background:rgba(255,71,87,0.06);color:var(--r);border-bottom:1px solid rgba(255,71,87,0.1)}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+let step=0;
+const labels=['Page Load','Browse','Click Event','Checkout','Enter Email','Purchase','Aftermath'];
+
+const DATA=[
+  // 0: page load
+  {url:'eventbrite.com/d/ca--san-francisco/salsa-dancing/',alert:{type:'warn',text:'fbevents.js loaded. _fbp cookie planted. PageView beacon sent to Meta.'},
+   cookies:[
+     {n:'_fbp',v:'fb.1.1712847293000.1029384756',b:'new',bl:'CREATED',e:'Meta generated your permanent browser ID. First-party cookie on .eventbrite.com. Bypasses Safari ITP, Firefox ETP, and Chrome third-party blocking.'},
+     {n:'_ga',v:'GA1.2.184293847.1712847293',b:'new',bl:'CREATED',e:'Google Analytics cookie. Different company, same technique.'},
+     {n:'csrftoken',v:'09f2bc84376...',b:'',bl:'',e:'Legitimate security token. Not a tracker.'}
+   ],
+   source:[
+     {d:'in',l:'LOAD',u:'GET connect.facebook.net/en_US/fbevents.js',p:'<span class="k">Size:</span> <span class="v">62.4 KB</span> | <span class="k">Type:</span> <span class="v">Behavioral surveillance SDK</span>'},
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?id=123456789012345&ev=PageView',p:'<span class="k">_fbp:</span> <span class="v">fb.1.1712847293000.1029384756</span> | <span class="k">page:</span> <span class="v">/salsa-dancing/</span> | <span class="k">referrer:</span> <span class="v">google.com</span>'},
+     {d:'out',l:'SEND',u:'IMG facebook.com/tr/?noscript=1 [1x1 invisible pixel]',p:'<span class="k">Fallback pixel:</span> <span class="v">fires even if JavaScript is blocked</span>'}
+   ],
+   timeline:[
+     {d:'db',t:'0:00.000',h:'You visit Eventbrite',p:'Searched "salsa dancing SF" on Google, clicked first result.'},
+     {d:'dy',t:'0:00.340',h:'_fbp cookie planted',p:'Your permanent browser fingerprint, set as first-party under .eventbrite.com.'},
+     {d:'dp',t:'0:00.520',h:'PageView beacon to Meta',p:'Facebook now knows: this URL, from Google, this browser, this moment.'}
+   ],
+   knows:['Browser fingerprint','IP address','Referrer: Google search','Page: salsa dancing SF','Screen resolution','Timezone: Pacific','Language: en-US','Device type: Mac']
+  },
+  // 1: browse
+  {url:'eventbrite.com/d/ca--san-francisco/salsa-dancing/',alert:{type:'warn',text:'Scroll depth, hover duration, and page metadata auto-scraped and sent to Meta.'},
+   cookies:[{n:'_fbp',v:'fb.1.1712847293000.1029384756',b:'read',bl:'READ',e:'Pixel reads your _fbp on every interaction. Silent, continuous.'}],
+   source:[
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=MicroData',p:'<span class="k">Auto-scraped:</span> <span class="v">og:tags, pricing ($15-20), event dates, venue names</span>'},
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=scroll_depth',p:'<span class="k">Scrolled:</span> <span class="v">65%</span> | <span class="k">Hover:</span> <span class="v">SalsaCrazy card, 3.2 seconds</span>'}
+   ],
+   timeline:[
+     {d:'db',t:'0:12.400',h:'Scroll + hover behavior tracked',p:'Meta SDK monitors scroll depth, mouse position, hover duration on each card.'},
+     {d:'dp',t:'0:12.800',h:'Page metadata auto-scraped',p:'SDK reads OpenGraph tags, pricing, dates. It takes data without Eventbrite explicitly sending it.'}
+   ],
+   knows:['Browser fingerprint','IP address','Referrer: Google search','Page: salsa dancing SF','Screen resolution','Timezone: Pacific','Device: Mac','Scroll depth: 65%','Hover: SalsaCrazy 3.2s','Time on page: 12s','Prices visible: $15-20']
+  },
+  // 2: click event
+  {url:'eventbrite.com/e/salsacrazy-mondays-tickets-19810143',alert:{type:'warn',text:'ViewContent fired: "SalsaCrazy Mondays, $15." Your interest graph just updated in real time.'},
+   cookies:[{n:'_fbp',v:'fb.1.1712847293000.1029384756',b:'read',bl:'READ',e:'Same fingerprint, new event. Meta correlates this click with your earlier hover.'}],
+   source:[
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=ViewContent',p:'<span class="k">content_name:</span> <span class="v">"SalsaCrazy Mondays"</span> | <span class="k">value:</span> <span class="v">15.00 USD</span> | <span class="k">content_type:</span> <span class="v">"event"</span>'}
+   ],
+   timeline:[
+     {d:'dy',t:'0:24.100',h:'ViewContent: SalsaCrazy Mondays, $15',p:'Meta now knows exactly which event you want and what it costs.'},
+     {d:'dp',t:'0:24.300',h:'Interest graph updated',p:'Profile tagged: "Salsa dancing", "Latin dance", "SF nightlife", "Events $10-25". Targetable within minutes.'}
+   ],
+   knows:['Browser fingerprint','IP address','Scroll depth: 65%','Hover: SalsaCrazy 3.2s','Interest: Salsa dancing','Interest: Latin dance SF','Interest: SF nightlife $15-20','Event: SalsaCrazy Mondays, $15','Venue: Neck of the Woods, Clement St','Location: Inner Richmond, SF']
+  },
+  // 3: checkout
+  {url:'eventbrite.com/checkout-external?eid=19810143',alert:{type:'warn',text:'InitiateCheckout fired: $18.79. You are now in a retargeting audience. Leave now and you\'ll see this event in your Instagram feed tomorrow.'},
+   cookies:[{n:'_fbp',v:'fb.1.1712847293000.1029384756',b:'read',bl:'READ',e:'Your fingerprint accompanies the InitiateCheckout event. Meta records purchase intent.'}],
+   source:[
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=InitiateCheckout',p:'<span class="k">value:</span> <span class="v">18.79 USD</span> | <span class="k">items:</span> <span class="v">1</span> | <span class="k">content:</span> <span class="v">"SalsaCrazy Mondays"</span>'}
+   ],
+   timeline:[
+     {d:'dy',t:'0:31.600',h:'InitiateCheckout: $18.79',p:'Meta records purchase intent. Even abandoning now triggers retargeting.'},
+     {d:'dr',t:'0:31.800',h:'Retargeting audience built',p:'You\'re in Eventbrite\'s "cart abandoner" custom audience. Instagram ads incoming.'}
+   ],
+   knows:['Browser fingerprint','IP address','Interest: Salsa dancing','Event: SalsaCrazy Mondays','PURCHASE INTENT: $18.79','Cart: 1x General Admission','Retarget: cart abandoner','Venue: Neck of the Woods']
+  },
+  // 4: enter email
+  {url:'eventbrite.com/checkout-external?eid=19810143',alert:{type:'danger',text:'YOUR EMAIL WAS HASHED AND SENT TO META THE MOMENT YOU TYPED IT. Before you clicked anything. Your anonymous browsing is now linked to your real identity.'},
+   cookies:[{n:'_fbp',v:'fb.1.1712847293000.1029384756',b:'read',bl:'READ',e:'Still silently read. But something much worse just happened.'}],
+   source:[
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ud[em]=SHA256&ud[fn]=SHA256&ud[ln]=SHA256',p:'<span class="k">em:</span> <span class="v">a8f5f167f44f4964e6c998dee827110c... (SHA256 of james@example.com)</span><br><span class="k">fn:</span> <span class="v">e8b7c279... (SHA256 of "james")</span> | <span class="k">ln:</span> <span class="v">6a204bd8... (SHA256 of "niu")</span>'},
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=Contact [Advanced Matching]',p:'<span class="k">Trigger:</span> <span class="v">onBlur event (you tabbed to next field)</span> | <span class="k">Sent BEFORE submit.</span> <span class="v">Typing was enough.</span>'}
+   ],
+   timeline:[
+     {d:'dr',t:'0:45.200',h:'EMAIL HASH SENT TO META',p:'SHA256 of your email transmitted to Facebook. Matched against 3 billion accounts. Your anonymous browsing is now permanently tied to your real identity.'},
+     {d:'dr',t:'0:45.400',h:'Advanced Matching activated',p:'Meta reads form fields in real time. Email, name, phone, zip. Hashes and sends BEFORE you click submit. The onBlur event (tabbing away) is the trigger.'}
+   ],
+   knows:['Browser fingerprint','IP address','Interest: Salsa dancing','Event: SalsaCrazy Mondays','PURCHASE INTENT: $18.79','Retarget: cart abandoner',{t:'EMAIL: sha256(james@example.com)',id:1},{t:'NAME: James Niu',id:1},{t:'FB/IG ACCOUNT: matched',id:1},'All prior anonymous browsing now linked to real identity']
+  },
+  // 5: purchase
+  {url:'eventbrite.com/order-confirmation/19810143',alert:{type:'danger',text:'Purchase event sent via pixel AND server-side CAPI. Your phone number was sent server-to-server. No browser involved. Nothing can block it.'},
+   cookies:[
+     {n:'_fbp',v:'fb.1.1712847293000.1029384756',b:'renew',bl:'RENEWED +90d',e:'Expiry extended another 90 days. This fingerprint will outlive your browser history.'},
+     {n:'_fbc',v:'fb.1.1712847293000.IwAR3xK9...',b:'new',bl:'CREATED',e:'Click attribution cookie. Closes Meta\'s ad revenue loop.'}
+   ],
+   source:[
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=Purchase',p:'<span class="k">value:</span> <span class="v">18.79 USD</span> | <span class="k">order:</span> <span class="v">EB-29847361</span> | <span class="k">content:</span> <span class="v">"SalsaCrazy Mondays"</span>'},
+     {d:'srv',l:'CAPI',u:'Eventbrite SERVER \u2192 graph.facebook.com/v18.0/{pixel}/events',p:'<span class="k">em:</span> <span class="v">sha256(james@example.com)</span> | <span class="k">ph:</span> <span class="v">sha256(+14155551234)</span> | <span class="k">value:</span> <span class="v">18.79</span> | <span class="k">ip:</span> <span class="v">your address</span><br><b style="color:var(--r)">Server to server. Your browser never sees this request. Ad blockers, VPNs, cookie clearing: none of it matters.</b>'}
+   ],
+   timeline:[
+     {d:'dy',t:'0:58.100',h:'Purchase: $18.79 via pixel',p:'Client-side event with full order details.'},
+     {d:'dr',t:'0:58.300',h:'CAPI: Server bypasses your browser entirely',p:'Eventbrite\'s backend sends hashed email, phone, IP, purchase to Meta. Not in DevTools. No extension blocks it. Invisible.'},
+     {d:'dr',t:'0:58.500',h:'Full identity graph. No expiry.',p:'Real name, email, phone, IP, fingerprint, location, purchase history, interest graph, device profile. Permanent. Deleting cookies changes nothing.'}
+   ],
+   knows:[{t:'EMAIL: sha256(james@example.com)',id:1},{t:'PHONE: sha256(+14155551234)',id:1},{t:'NAME: James Niu',id:1},{t:'FB/IG ACCOUNT: linked',id:1},'IP address (logged)','Browser fingerprint','Purchased: SalsaCrazy, $18.79','Order: EB-29847361','Location: Inner Richmond, SF','Interests: Salsa, Bachata, Latin dance','Device: Mac, Chrome, 1440x900','Timezone: Pacific','Referrer: Google','Scroll + hover patterns','Cart value + timing',{t:'CAPI: server-side, invisible',id:1},{t:'PROFILE: No expiry. Permanent.',id:1}]
+  },
+  // 6: aftermath
+  {url:'',alert:{type:'danger',text:'30 days later. You deleted all cookies. You think you\'re clean. You\'re not. Meta re-identifies you in seconds.'},
+   cookies:[
+     {n:'_fbp',v:'fb.1.1715439600000.8273649102',b:'new',bl:'REGENERATED',e:'New cookie, new random ID. But Meta\'s server-side Conversions API already has your hashed email from the purchase. They re-match you in seconds via IP + email hash. Cookie deletion achieved nothing.'},
+   ],
+   source:[
+     {d:'out',l:'SEND',u:'POST facebook.com/tr/?ev=PageView [any site with pixel]',p:'<span class="k">New _fbp:</span> <span class="v">fb.1.1715439600000.8273649102</span> | <span class="k">IP match:</span> <span class="v">same network</span>'},
+     {d:'srv',l:'MATCH',u:'Meta internal: IP + email hash + browser fingerprint',p:'<span class="k">Result:</span> <span class="v">FB User ID 10234567 (matched)</span> | <span class="k">Confidence:</span> <span class="v">99.7%</span> | <span class="k">Method:</span> <span class="v">Server-side identity graph (no cookies needed)</span>'}
+   ],
+   timeline:[
+     {d:'db',t:'Day 30',h:'You deleted all cookies',p:'_fbp, _fbc, _ga: all gone. You feel clean.'},
+     {d:'dr',t:'Day 31',h:'You visit ANY site with Meta Pixel',p:'New _fbp generated. Meta re-identifies you via IP + email hash from the CAPI purchase event. Your profile is fully restored.'},
+     {d:'dr',t:'Day 90',h:'Original _fbp "expiry" date',p:'Meaningless. It was renewed 47 times across 12 domains. Server profile has no expiry. 847 PageViews, 23 ViewContent, 3 Purchases. 156 interest tags. 4 devices linked. Permanent.'}
+   ],
+   knows:[{t:'EMAIL: sha256(james@example.com)',id:1},{t:'PHONE: sha256(+14155551234)',id:1},{t:'NAME: James Niu',id:1},{t:'FB/IG: permanently linked',id:1},'IP (re-matched after cookie deletion)','Browser fingerprint (regenerated)','Purchase history: $18.79','847 PageViews across 12 domains','156 interest tags','4 devices in identity graph',{t:'Cookie deletion: INEFFECTIVE',id:1},{t:'Profile expiry: NEVER',id:1}]
+  }
+];
+
+function browserHTML(s){
+  if(s===0) return `
+    <h3>Salsa Dancing in San Francisco</h3><p>Discover the best salsa events near you</p>
+    <div class="bc clk pulse" onclick="go(1)"><h4>SalsaCrazy Mondays, Neck of the Woods</h4><span>Today 6:30 PM &middot; $15</span></div>
+    <div class="bc"><h4>Dance Fridays, Space 550</h4><span>Friday 7:45 PM &middot; $20</span></div>
+    <div class="bc"><h4>Bachata in North Beach</h4><span>Sunday 6:00 PM &middot; $18</span></div>`;
+  if(s===1) return `
+    <h3>Salsa Dancing in San Francisco</h3><p>You're scrolling, hovering, reading descriptions...</p>
+    <div class="bc clk pulse" onclick="go(2)" style="border-color:var(--bl);background:#f0f5ff"><h4>SalsaCrazy Mondays, Neck of the Woods</h4><span>Today 6:30 PM &middot; $15 &middot; <b style="color:#d1410c">Sales ending soon</b></span></div>
+    <div class="bc"><h4>Dance Fridays, Space 550</h4><span>Friday 7:45 PM &middot; $20</span></div>
+    <div class="bc"><h4>Bachata in North Beach</h4><span>Sunday 6:00 PM &middot; $18</span></div>`;
+  if(s===2) return `
+    <h3>SalsaCrazy Mondays</h3>
+    <p><b>Neck of the Woods</b> &middot; 406 Clement St, SF</p>
+    <p>Today 6:30 PM &middot; Salsa & Bachata</p>
+    <p style="font-size:9px;color:#888;line-height:1.3;margin:5px 0">SF's #1 Monday salsa night! Live DJ, beginner lesson at 6:30, open dancing 'til 11.</p>
+    <div style="background:#f0f5ff;padding:7px;border-radius:4px;margin:6px 0"><div style="font-size:11px;font-weight:700;color:#222">General Admission</div><div style="font-size:10px;color:#666">$15.00 + $3.79 fee</div></div>
+    <div class="bt bt-red clk pulse" onclick="go(3)" style="border-radius:4px">Get Tickets</div>`;
+  if(s===3) return `
+    <h3>Checkout</h3>
+    <div style="background:#f8f7fa;padding:7px;border-radius:4px;margin:5px 0">
+      <div style="display:flex;justify-content:space-between;font-size:10px"><span>1x General Admission</span><span>$15.00</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#888;margin-top:2px"><span>Service fee</span><span>$3.79</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-top:4px;padding-top:4px;border-top:1px solid #eee"><span>Total</span><span>$18.79</span></div>
+    </div>
+    <input class="bi clk pulse" placeholder="Email address" readonly onclick="go(4)" style="cursor:pointer">
+    <input class="bi" placeholder="First name" readonly>
+    <input class="bi" placeholder="Last name" readonly>`;
+  if(s===4) return `
+    <h3>Checkout</h3>
+    <div style="background:#f8f7fa;padding:7px;border-radius:4px;margin:5px 0">
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>Total</span><span>$18.79</span></div>
+    </div>
+    <input class="bi" value="james@example.com" readonly style="border-color:var(--r);background:#fff5f5;font-weight:700;color:#d32f2f">
+    <input class="bi" value="James" readonly>
+    <input class="bi" value="Niu" readonly>
+    <input class="bi" placeholder="**** **** **** 4242" readonly>
+    <div class="bt bt-red clk pulse" onclick="go(5)" style="border-radius:4px">Place Order</div>`;
+  if(s===5) return `
+    <div style="text-align:center;padding:16px 8px">
+      <div style="font-size:36px;color:var(--g);margin-bottom:6px">&#10003;</div>
+      <h3>Order Confirmed!</h3>
+      <p style="margin:5px 0">SalsaCrazy Mondays</p>
+      <p style="color:#888;font-size:10px">Today 6:30 PM &middot; Neck of the Woods</p>
+      <p style="font-size:10px;margin-top:6px">Order #EB-29847361 &middot; $18.79</p>
+      <div class="bt bt-blu clk" onclick="go(6)" style="border-radius:4px;margin-top:14px;font-size:9px;padding:8px">30 days later: you delete all cookies...</div>
+    </div>`;
+  if(s===6) return `
+    <div style="text-align:center;padding:16px 8px">
+      <div style="font-size:36px;margin-bottom:6px">&#x1f6ab;</div>
+      <h3 style="color:#ff4757">Cookie Deletion is Theater</h3>
+      <p style="margin:8px 0;font-size:10px;line-height:1.5;color:#666">You cleared everything. New _fbp generated on your next visit. Meta re-identified you in under 1 second using server-side email hash + IP matching from the Conversions API purchase event.</p>
+      <p style="font-size:9px;color:#888;margin-top:8px;line-height:1.5">The server-side profile has no expiry date. 847 page views across 12 domains. 156 interest tags. 4 devices linked. Your "anonymous" browsing was never anonymous. It was deferred identification.</p>
+    </div>`;
+}
+
+function render(){
+  const d=DATA[step],isRed=step>=4,fl=isRed?'fr':'fy';
+  const allTL=[];for(let i=0;i<=step;i++)DATA[i].timeline.forEach(t=>allTL.push(t));
+  const allMK=new Map();for(let i=0;i<=step;i++)DATA[i].knows.forEach(k=>{const key=typeof k==='object'?k.t:k;allMK.set(key,k)});
+  const knows=[...allMK.values()];
+
+  app.innerHTML=`
+    <div class="hd"><h1>Meta Tracking Deep Explorer</h1><p>Interact with the fake browser below. Watch all four layers update with each action.</p></div>
+    <div class="bar">${labels.map((l,i)=>`<div class="bar-s ${i===step?'on':''} ${i<step?'dn':''}">${l}</div>`).join('')}</div>
+    <div class="g">
+      <div class="pn ${fl}">
+        <div class="ph"><span style="font-size:12px">&#x1f441;</span><span class="d" style="background:var(--g)"></span>Perception<span class="r">what you see</span></div>
+        ${d.alert?`<div class="alert-strip ${d.alert.type}">${d.alert.text}</div>`:''}
+        <div class="pb" style="padding:7px 9px">
+          <div class="bw"><div class="bb"><div class="bd"><i></i><i></i><i></i></div><div class="bu">${d.url||'any-website-with-meta-pixel.com'}</div></div>
+          <div class="bp">${browserHTML(step)}</div></div>
+          ${step<6?`<div class="hint">${['Click SalsaCrazy Mondays to continue','Click SalsaCrazy to view event','Click "Get Tickets"','Click the email field','Click "Place Order"','Click "30 days later..."',''][step]}</div>`:''}
+        </div>
+      </div>
+      <div class="pn ${fl}">
+        <div class="ph"><span style="font-size:12px">&#x1f9ec;</span><span class="d" style="background:var(--y)"></span>Structure<span class="r">cookies right now</span></div>
+        <div class="pb">${d.cookies.map(c=>`
+          <div class="cr"><span class="cn">${c.n}</span><span class="cv">${c.v}</span>${c.b?`<span class="cb ${c.b}">${c.bl}</span>`:''}</div>
+          ${c.e?`<div class="ce ${step>=4?'danger':''}">${c.e}</div>`:''}
+        `).join('')}</div>
+      </div>
+    </div>
+    <div class="g">
+      <div class="pn ${fl}">
+        <div class="ph"><span style="font-size:12px">&#x1f517;</span><span class="d" style="background:var(--bl)"></span>Source<span class="r">network requests this step</span></div>
+        <div class="pb">${d.source.map(r=>`
+          <div class="sr"><span class="sd ${r.d}">${r.l}</span><span style="color:var(--tx)">${{in:'Browser',out:'Browser',srv:'SERVER-SIDE'}[r.d]}</span>
+          <div class="su">${r.u}</div><div class="sp">${r.p}</div></div>
+        `).join('')}</div>
+      </div>
+      <div class="pn ${fl}">
+        <div class="ph"><span style="font-size:12px">&#x23f3;</span><span class="d" style="background:var(--p)"></span>Time<span class="r">cumulative timeline</span></div>
+        <div class="pb" id="tl" style="max-height:250px">${allTL.map((t,i,a)=>`
+          <div class="tr"><div class="tw"><div class="td ${t.d}"></div>${i<a.length-1?'<div class="tl"></div>':''}</div>
+          <div class="tc"><div class="tt">${t.t}</div><div class="th">${t.h}</div><div class="tp">${t.p}</div></div></div>
+        `).join('')}</div>
+      </div>
+    </div>
+    <div class="mk">
+      <div class="mkh"><span class="d" style="background:var(--r)"></span>What Meta knows about you ${step===6?'(permanent, no expiry)':'after this step'} &mdash; ${knows.length} data points</div>
+      <div class="mkb">${knows.map(k=>typeof k==='object'?`<span class="mt id">${k.t}</span>`:`<span class="mt">${k}</span>`).join('')}</div>
+    </div>
+    <button class="rst" onclick="go(0)">&#x21bb; Reset demo</button>`;
+  const tl=document.getElementById('tl');if(tl)tl.scrollTop=tl.scrollHeight;
+}
+
+function go(i){if(i<0||i>6)return;step=i;render();window.scrollTo({top:0,behavior:'smooth'})}
+render();
+</script>
+</body>
+</html>
