@@ -2,9 +2,11 @@
 
 An interactive, four-dimensional exploration of how Meta's tracking pixel and cookie ecosystem works. Built as a privacy education tool.
 
+![Meta Tracking Deep Explorer: the four synchronized panels (Perception, Structure, Source, Time) showing what Meta captures as you step through a page visit](docs/screenshot.png)
+
 ## Live Demo
 
-**[View the demo](https://jamesniu.github.io/meta-tracking-explorer/)**
+**[View the demo](https://jameswniu.github.io/meta-tracking-explorer/)**
 
 ## Four Dimensions
 
