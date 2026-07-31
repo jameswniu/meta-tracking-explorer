@@ -35,4 +35,4 @@ Single-file vanilla HTML/CSS/JS. No dependencies. No build step.
 
 ## License
 
-MIT
+Apache-2.0
